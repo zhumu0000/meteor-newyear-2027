@@ -110,13 +110,13 @@ vec3 starLayer(vec2 uv, float scale, float bright, float t){
   float h = hash(id);
   vec2 off = vec2(hash(id+7.1), hash(id+3.7))-.5;
   float d = length(f-off*.72);
-  float size = mix(.020,.058,pow(hash(id+1.3),3.));
+  float size = mix(.014,.040,pow(hash(id+1.3),3.));
   float core = smoothstep(size,0.,d);
-  float halo = smoothstep(size*6.,0.,d)*.16;
+  float halo = smoothstep(size*5.,0.,d)*.08;
   float tw = .78+.22*sin(t*mix(.4,1.5,hash(id+5.9))+h*40.);
   vec3 tint = mix(vec3(.82,.90,1.), vec3(1.,.93,.82), step(.86,hash(id+9.2)));
   tint = mix(tint, vec3(1.,.86,.92), step(.95,hash(id+4.4)));
-  return tint*(core+halo)*bright*tw*step(.58,h);
+  return tint*(core+halo)*bright*tw*step(.80,h);
 }
 /* 少数亮星十字芒 */
 vec3 brightStars(vec2 uv, float t){
@@ -169,28 +169,29 @@ void main(){
   /* ---- 繁星：三层，带内密带外疏 ---- */
   float starBoost = .55+.85*band;
   vec2 sp = p*vec2(1.,1.);
-  col += starLayer(sp+vec2(t*.0012,0.), 30., .34*starBoost, t);
-  col += starLayer(sp*1.7+3.1,          22., .52*starBoost, t);
-  col += starLayer(sp*2.9+7.7,          15., .78*starBoost, t);
+  col += starLayer(sp+vec2(t*.0012,0.), 24., .30*starBoost, t);
+  col += starLayer(sp*1.7+3.1,          17., .46*starBoost, t);
+  col += starLayer(sp*2.9+7.7,          12., .70*starBoost, t);
   col += brightStars(sp, t)*(.6+.6*band);
 
   /* 银河细尘：带内高频微粒，沿长轴漂移 */
-  float grain = noise(gp*vec2(160.,260.)+vec2(-t*2.2,0.));
-  col += vec3(.75,.82,.95)*pow(grain,15.)*band*1.1;
+  float grain = noise(gp*vec2(230.,230.)+vec2(-t*2.2,0.));
+  col += vec3(.75,.82,.95)*pow(grain,22.)*band*.8;
 
   /* ---- 远山 + 湖影（底部克制锚点） ---- */
-  float horizon = .062;
+  float horizon = .050;
   float ridge1 = horizon + .030*fbm(vec2(suv.x*3.2,0.));
   float ridge2 = horizon-.018 + .020*fbm(vec2(suv.x*5.1,4.7));
   float m1 = smoothstep(ridge1,ridge1-.004,suv.y);
   float m2 = smoothstep(ridge2,ridge2-.004,suv.y);
-  col = mix(col, vec3(.020,.040,.088), m1*.85);
-  col = mix(col, vec3(.010,.022,.055), m2*.92);
+  col = mix(col, vec3(.045,.085,.165), m1*.82);
+  col = mix(col, vec3(.028,.058,.125), m2*.88);
   /* 湖面：山下极弱横向波光，银河倒影只取4-8% */
   col += vec3(.10,.16,.30)*exp(-abs(suv.y-ridge1)*90.)*.35;
   float lake = smoothstep(horizon-.055,horizon-.09,suv.y);
   float ripple = noise(vec2(suv.x*90., suv.y*420.-t*1.4));
-  col += vec3(.35,.5,.8)*pow(ripple,7.)*lake*.07*(0.4+band);
+  col += vec3(.35,.5,.8)*pow(ripple,6.)*lake*.14*(0.4+band);
+  col += vec3(.020,.045,.100)*lake;
 
   /* 高潮爆发：整体星光轻轻抬升 */
   col *= 1.0+uFlash*.35;
@@ -343,7 +344,7 @@ function buildRibbons(){
         const bend=Math.sin(s*5.2+m.seed)*0.0035*s;      // 湍流微弯
         const cx=m.x-dirx*back+nx*bend, cy=m.y-diry*back*(innerWidth/innerHeight)+ny*bend*(innerWidth/innerHeight);
         const width=m.w*wMul*Math.pow(1-s,.75)*(0.35+0.65*Math.exp(-s*3.2));
-        const alpha=Math.pow(1-s,1.65)*aMul*fadeIn;
+        const alpha=Math.pow(1-s,1.65)*aMul*fadeIn*meteorFade;
         const col=m.hue==='gold'?[1,.88,.66]:[0.72,0.86,1];
         const headBoost=i===0?1.6:1;
         const L=[cx+nx*width*px, cy+ny*width*py], Rr=[cx-nx*width*px, cy-ny*width*py];
@@ -371,11 +372,11 @@ function buildPoints(){
     const fadeIn=Math.min(1,m.life*7);
     ptData[v*7]=m.x; ptData[v*7+1]=m.y;
     const c=m.hue==='gold'?[1,.9,.7]:[.85,.93,1];
-    ptData[v*7+2]=c[0];ptData[v*7+3]=c[1];ptData[v*7+4]=c[2];ptData[v*7+5]=.95*fadeIn;
+    ptData[v*7+2]=c[0];ptData[v*7+3]=c[1];ptData[v*7+4]=c[2];ptData[v*7+5]=.95*fadeIn*meteorFade;
     ptData[v*7+6]=(m.big?46:30)*DPR*renderScale; v++;
     if(v<MAXV){                                          // 白核
       ptData[v*7]=m.x; ptData[v*7+1]=m.y;
-      ptData[v*7+2]=1;ptData[v*7+3]=1;ptData[v*7+4]=1;ptData[v*7+5]=fadeIn;
+      ptData[v*7+2]=1;ptData[v*7+3]=1;ptData[v*7+4]=1;ptData[v*7+5]=fadeIn*meteorFade;
       ptData[v*7+6]=(m.big?9:6)*DPR*renderScale; v++;
     }
   }
@@ -461,7 +462,7 @@ canvas.addEventListener('pointerup',e=>{
 canvas.addEventListener('pointercancel',()=>{dragging=false;parTX=0;parTY=0;});
 
 /* ---------------- 主循环 ---------------- */
-let flash=0, last=performance.now()/1000, fpsAcc=0, fpsN=0, fpsTimer=0;
+let flash=0, meteorFade=0, last=performance.now()/1000, fpsAcc=0, fpsN=0, fpsTimer=0;
 function frame(){
   requestAnimationFrame(frame);
   const now=performance.now()/1000;
@@ -480,6 +481,7 @@ function frame(){
   /* 开场舷窗 0-7秒推进穿窗 */
   const open=Math.min(1,Math.max(0,t/5.2));
   const openEase=open*open*(3-2*open);
+  meteorFade=Math.min(1,Math.max(0,(openEase-.25)/.55));
 
   /* 逐字祝福：7.5秒起，每字约0.34秒 */
   const charT=(t-5.6)/.21;
