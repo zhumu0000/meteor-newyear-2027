@@ -182,7 +182,7 @@ void main(){
   col += starLayer(sp*1.7+3.1,          17., .46*starBoost, t);
   col += starLayer(sp*2.9+7.7,          12., .70*starBoost, t);
   col += starLayer(sp*3.6+13.3, 34., .13*starBoost, t);
-  col += starLayer(sp*5.2+21.9, 46., .07*starBoost, t);
+  col += starLayer(sp*5.2+21.9, 46., .055*starBoost, t);
   col += brightStars(sp, t)*(.6+.6*band);
 
   /* 银河细尘：带内高频微粒，沿长轴漂移 */
@@ -194,10 +194,10 @@ void main(){
   float filament2 = pow(1.-abs(2.*noise(fp*vec2(12.,52.)+3.7)-1.), 8.);
   col += vec3(.85,.78,.70)*filament2*band*.032;
   float filament3 = pow(1.-abs(2.*noise(fp*vec2(20.,95.)+9.1)-1.), 10.);
-  col += vec3(.75,.82,1.)*filament3*band*.02;
+  col += vec3(.75,.82,1.)*filament3*band*.016;
   float dust2 = smoothstep(.68,.9,fbm(np*4.6+23.0))*exp(-pow(dist-.07,2.)*40.);
   col *= 1.0-dust2*.30;
-  col += vec3(.30,.34,.44)*pow(band,3.)*neb*.18;                // 核心局部辉光
+  col += vec3(.30,.34,.44)*pow(band,3.)*neb*.13;                // 核心局部辉光
 
   /* ---- 远山 + 湖影（底部克制锚点） ---- */
   float horizon = .050;
