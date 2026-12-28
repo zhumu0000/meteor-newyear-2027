@@ -13,7 +13,7 @@
   /* ---------- 文字层 ---------- */
   #poem{position:fixed;left:7vw;top:9vh;z-index:5;pointer-events:none;max-width:86vw;padding:18px 26px 18px 6px}
   #poem .line{font-size:clamp(19px,4.6vw,34px);line-height:1.95;letter-spacing:.14em;
-    color:#f2f7ff;text-shadow:0 0 14px rgba(140,190,255,.55),0 1px 3px rgba(0,0,10,.9),0 0 2px rgba(0,0,10,.8);
+    color:#f2f7ff;text-shadow:0 0 9px rgba(140,190,255,.45),0 1px 2px rgba(0,0,10,.95);
     white-space:nowrap}
   #poem .line.first{font-size:clamp(26px,6.4vw,46px);letter-spacing:.2em;margin-bottom:.35em;
     text-shadow:0 0 22px rgba(160,205,255,.75),0 1px 4px rgba(0,0,10,.9)}
@@ -100,7 +100,7 @@ float noise(vec2 p){
 }
 float fbm(vec2 p){
   float v=0., a=.5;
-  for(int i=0;i<5;i++){ v+=a*noise(p); p=p*2.03+vec2(17.3,9.1); a*=.52; }
+  for(int i=0;i<7;i++){ v+=a*noise(p); p=p*1.95+vec2(17.3,9.1); a*=.52; }
   return v;
 }
 /* 程序化星点层：每格一颗，位置/大小/相位由哈希决定 */
@@ -126,8 +126,8 @@ vec3 brightStars(vec2 uv, float t){
   vec2 off=(vec2(hash(id+2.2),hash(id+8.8))-.5)*.6;
   vec2 q=f-off;
   float core=smoothstep(.035,0.,length(q));
-  float spike=(smoothstep(.006,0.,abs(q.x))*smoothstep(.16,0.,abs(q.y))
-             + smoothstep(.006,0.,abs(q.y))*smoothstep(.16,0.,abs(q.x)))*.35;
+  float spike=(smoothstep(.004,0.,abs(q.x))*smoothstep(.23,0.,abs(q.y))
+             + smoothstep(.004,0.,abs(q.y))*smoothstep(.23,0.,abs(q.x)))*.42;
   float tw=.8+.25*sin(t*.9+h*60.);
   return vec3(.88,.94,1.)*(core+spike)*tw;
 }
@@ -172,11 +172,17 @@ void main(){
   col += starLayer(sp+vec2(t*.0012,0.), 24., .30*starBoost, t);
   col += starLayer(sp*1.7+3.1,          17., .46*starBoost, t);
   col += starLayer(sp*2.9+7.7,          12., .70*starBoost, t);
+  col += starLayer(sp*3.6+13.3, 34., .20*starBoost, t);
   col += brightStars(sp, t)*(.6+.6*band);
 
   /* 银河细尘：带内高频微粒，沿长轴漂移 */
   float grain = noise(gp*vec2(230.,230.)+vec2(-t*2.2,0.));
   col += vec3(.75,.82,.95)*pow(grain,22.)*band*.8;
+  float filament = pow(1.-abs(2.*noise(gp*vec2(5.,46.)+vec2(-t*.02,0.))-1.), 6.);
+  col += vec3(.62,.72,.95)*filament*band*.10;                    // 沿银河细丝
+  float filament2 = pow(1.-abs(2.*noise(gp*vec2(9.,80.)+3.7)-1.), 8.);
+  col += vec3(.85,.78,.70)*filament2*band*.06;
+  col += vec3(.30,.34,.44)*pow(band,3.)*neb*.35;                // 核心局部辉光
 
   /* ---- 远山 + 湖影（底部克制锚点） ---- */
   float horizon = .050;
@@ -199,7 +205,7 @@ void main(){
 
   /* 暗角 */
   float vig = smoothstep(1.55,.45,length(uv*vec2(.82,1.)));
-  col *= mix(.55,1.,vig);
+  col *= mix(.80,1.,vig);
 
   /* ---- 舷窗开场：圆窗横移→推进穿窗 ---- */
   if(uOpen<.999){
@@ -222,7 +228,7 @@ void main(){
 
   /* 软压缩防过曝 + 蓝噪声抖动防色带 */
   col = col/(col+.72)*1.28;
-  col += (hash(gl_FragCoord.xy+fract(t)*13.7)-.5)/255.*1.4;
+  col += (hash(gl_FragCoord.xy+floor(t*.125)*7.3)-.5)/255.*.9;
   O = vec4(col,1.);
 }`;
 
@@ -288,7 +294,9 @@ const ptData=new Float32Array(MAXV*7);
 /* ---------------- 尺寸 / 自适应画质 ---------------- */
 let W=0,H=0,DPR=1, renderScale=1;
 function resize(){
-  DPR=Math.min(window.devicePixelRatio||1, 2.5);
+  DPR=Math.min(window.devicePixelRatio||1, 3.0)*1.15;   // 8K感超采样
+  const budget=Math.sqrt(5600000/(innerWidth*innerHeight));
+  DPR=Math.min(DPR,budget);
   const w=Math.floor(innerWidth*DPR*renderScale), h=Math.floor(innerHeight*DPR*renderScale);
   if(w!==W||h!==H){ W=canvas.width=w; H=canvas.height=h; gl.viewport(0,0,W,H); }
 }
@@ -318,7 +326,7 @@ function emitSparks(m,dt){
   const n=m.big?90:26;
   if(Math.random()<dt*n){
     sparks.push({x:m.x,y:m.y,vx:-m.vx*rnd(.02,.10)+rnd(-.012,.012),vy:-m.vy*rnd(.02,.08)+rnd(-.004,.02),
-      life:0,ttl:rnd(.35,1.0),size:rnd(1,2.6)*(m.big?1.5:1),gold:m.hue==='gold'});
+      life:0,ttl:rnd(.3,.85),size:rnd(.6,1.7)*(m.big?1.4:1),gold:m.hue==='gold'});
   }
 }
 let spawnAcc=0;
@@ -347,7 +355,7 @@ function updateMeteors(dt, t){
 /* 把流星写成缎带三角带：尾迹非线性衰减+湍流微弯+宽度收尖 */
 function buildRibbons(){
   let v=0; const px=1/innerWidth, py=1/innerHeight;
-  const SEG=22;
+  const SEG=40;
   for(const m of meteors){
     const fadeIn=Math.min(1,m.life*7);
     const dirx=Math.cos(m.ang), diry=Math.sin(m.ang);
@@ -361,7 +369,7 @@ function buildRibbons(){
         const bend=Math.sin(s*5.2+m.seed)*0.0035*s;      // 湍流微弯
         const cx=m.x-dirx*back+nx*bend, cy=m.y-diry*back*(innerWidth/innerHeight)+ny*bend*(innerWidth/innerHeight);
         const width=m.w*wMul*Math.pow(1-s,.75)*(0.35+0.65*Math.exp(-s*3.2));
-        const alpha=Math.pow(1-s,1.65)*aMul*fadeIn*meteorFade;
+        const alpha=Math.pow(1-s,1.9)*aMul*fadeIn*meteorFade;
         const col=m.hue==='gold'?[1,.88,.66]:[0.72,0.86,1];
         const headBoost=i===0?1.6:1;
         const L=[cx+nx*width*px, cy+ny*width*py], Rr=[cx-nx*width*px, cy-ny*width*py];
@@ -490,7 +498,7 @@ function frame(){
   fpsAcc+=dt; fpsN++; fpsTimer+=dt;
   if(fpsTimer>2.5){
     const avg=fpsAcc/fpsN;
-    if(avg>1/47 && renderScale>.62){ renderScale=Math.max(.62,renderScale-.14); resize(); }
+    if(avg>1/34 && renderScale>.78){ renderScale=Math.max(.78,renderScale-.08); resize(); }
     else if(avg<1/58 && renderScale<1){ renderScale=Math.min(1,renderScale+.1); resize(); }
     fpsAcc=0;fpsN=0;fpsTimer=0;
   }
