@@ -172,17 +172,18 @@ void main(){
   col += starLayer(sp+vec2(t*.0012,0.), 24., .30*starBoost, t);
   col += starLayer(sp*1.7+3.1,          17., .46*starBoost, t);
   col += starLayer(sp*2.9+7.7,          12., .70*starBoost, t);
-  col += starLayer(sp*3.6+13.3, 34., .20*starBoost, t);
+  col += starLayer(sp*3.6+13.3, 34., .13*starBoost, t);
   col += brightStars(sp, t)*(.6+.6*band);
 
   /* 银河细尘：带内高频微粒，沿长轴漂移 */
   float grain = noise(gp*vec2(230.,230.)+vec2(-t*2.2,0.));
   col += vec3(.75,.82,.95)*pow(grain,22.)*band*.8;
-  float filament = pow(1.-abs(2.*noise(gp*vec2(5.,46.)+vec2(-t*.02,0.))-1.), 6.);
-  col += vec3(.62,.72,.95)*filament*band*.10;                    // 沿银河细丝
-  float filament2 = pow(1.-abs(2.*noise(gp*vec2(9.,80.)+3.7)-1.), 8.);
-  col += vec3(.85,.78,.70)*filament2*band*.06;
-  col += vec3(.30,.34,.44)*pow(band,3.)*neb*.35;                // 核心局部辉光
+  vec2 fp = gp + vec2(fbm(gp*2.2)-.5, fbm(gp*2.2+7.7)-.5)*.35;
+  float filament = pow(1.-abs(2.*noise(fp*vec2(7.,30.)+vec2(-t*.02,0.))-1.), 6.);
+  col += vec3(.62,.72,.95)*filament*band*.055;                   // 沿银河细丝(带扭曲)
+  float filament2 = pow(1.-abs(2.*noise(fp*vec2(12.,52.)+3.7)-1.), 8.);
+  col += vec3(.85,.78,.70)*filament2*band*.032;
+  col += vec3(.30,.34,.44)*pow(band,3.)*neb*.18;                // 核心局部辉光
 
   /* ---- 远山 + 湖影（底部克制锚点） ---- */
   float horizon = .050;
@@ -205,7 +206,7 @@ void main(){
 
   /* 暗角 */
   float vig = smoothstep(1.55,.45,length(uv*vec2(.82,1.)));
-  col *= mix(.80,1.,vig);
+  col *= mix(.72,1.,vig);
 
   /* ---- 舷窗开场：圆窗横移→推进穿窗 ---- */
   if(uOpen<.999){
